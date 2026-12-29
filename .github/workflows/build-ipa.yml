@@ -1,0 +1,96 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: build-ipa
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: |
+          xcodebuild -version
+          xcodebuild -list -project ListenBrainz.xcodeproj
+
+      - name: Build app (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ListenBrainz.xcodeproj \
+            -scheme ListenBrainz \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY= \
+            build 2>&1 | tee xcodebuild.log
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/ListenBrainz.app"
+          test -d "$APP_PATH"
+          rm -rf Payload ListenBrainz-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -ry ListenBrainz-unsigned.ipa Payload
+          shasum -a 256 ListenBrainz-unsigned.ipa | tee ListenBrainz-unsigned.ipa.sha256
+          ls -lh ListenBrainz-unsigned.ipa
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ListenBrainz-unsigned-ipa
+          path: |
+            ListenBrainz-unsigned.ipa
+            ListenBrainz-unsigned.ipa.sha256
+          if-no-files-found: error
+
+      - name: Publish IPA to rolling prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view unsigned-ipa >/dev/null 2>&1; then
+            gh release create unsigned-ipa \
+              --prerelease \
+              --title "Unsigned IPA (latest main)" \
+              --notes "Unsigned IPA built from the latest main branch by GitHub Actions. This IPA is not signed: re-sign it with your own certificate / sideloading tool (for example AltStore, SideStore, or a signing service you trust) before installing. Bundle ID: io.github.akiracw.listenbrainz"
+          fi
+          gh release upload unsigned-ipa \
+            ListenBrainz-unsigned.ipa \
+            ListenBrainz-unsigned.ipa.sha256 \
+            --clobber
+
+      - name: Report build failure as an issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "The unsigned IPA workflow failed for commit ${GITHUB_SHA}."
+            echo
+            echo "Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo
+            echo 'Last 200 lines of xcodebuild.log:'
+            echo
+            echo '```'
+            tail -n 200 xcodebuild.log 2>/dev/null || echo "(no xcodebuild.log was produced)"
+            echo '```'
+          } > failure-report.md
+          gh issue create \
+            --title "CI: unsigned IPA build failed (${GITHUB_SHA::7})" \
+            --body-file failure-report.md
