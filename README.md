@@ -46,6 +46,18 @@ features, presented natively.
    **Load Statistics**.
 5. Run the unit tests with ⌘U.
 
+## Unsigned IPA (sideloading)
+
+Every push to `main` triggers the *Build unsigned IPA* GitHub Actions
+workflow on a macOS runner. It builds the app with code signing disabled,
+packages it as `ListenBrainz-unsigned.ipa`, and publishes it to the rolling
+[unsigned-ipa prerelease](https://github.com/AKIRACW/listenbrainz-ios/releases/tag/unsigned-ipa).
+
+The IPA is **not signed**. Re-sign it with your own certificate or
+sideloading tool (for example AltStore or SideStore) before installing.
+Your signing tool may also let you change the bundle identifier
+(`io.github.akiracw.listenbrainz`) if needed.
+
 ## Architecture
 
 ```
