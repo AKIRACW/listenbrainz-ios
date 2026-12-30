@@ -21,6 +21,8 @@ Early development. The first screen being built is the **statistics page**:
   and top tracks (recordings), each with listen counts
 - Loading, error, and empty states (including the API's HTTP 204
   "statistics not computed yet" response), plus pull-to-refresh
+- Simplified Chinese localization (`Localizable.xcstrings`); the interface
+  follows the system language, with English as the development language
 
 Statistics are public, so this screen needs no ListenBrainz user token.
 

@@ -14,7 +14,7 @@ enum StatsRange: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
-    var label: String {
+    var label: LocalizedStringResource {
         switch self {
         case .thisWeek: "This Week"
         case .thisMonth: "This Month"

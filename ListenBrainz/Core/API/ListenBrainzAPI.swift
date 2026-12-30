@@ -10,15 +10,15 @@ enum ListenBrainzAPIError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .invalidUsername:
-            "Enter a ListenBrainz username first."
+            String(localized: "Enter a ListenBrainz username first.")
         case .userNotFound(let username):
-            "No ListenBrainz user named “\(username)” was found."
+            String(localized: "No ListenBrainz user named “\(username)” was found.")
         case .http(let statusCode):
-            "ListenBrainz returned an unexpected response (HTTP \(statusCode))."
+            String(localized: "ListenBrainz returned an unexpected response (HTTP \(statusCode)).")
         case .transport(let description):
-            "Could not reach ListenBrainz. \(description)"
+            String(localized: "Could not reach ListenBrainz. \(description)")
         case .decoding(let description):
-            "Could not read the statistics returned by ListenBrainz. \(description)"
+            String(localized: "Could not read the statistics returned by ListenBrainz. \(description)")
         }
     }
 }
